@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Duerme">
-<title>Duerme</title>
+<meta name="apple-mobile-web-app-title" content="Nana">
+<title>Nana</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,500&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -79,7 +79,7 @@ details[open] summary::after{content:"−"}
 #respSalir{margin-top:18px;min-height:44px;padding:0 28px;border-radius:22px;border:1px solid #2a3a3a;background:none;color:var(--mut);font:inherit;cursor:pointer}
 </style></head><body>
 <main id="app">
-<h1>Duerme</h1>
+<h1>Nana</h1>
 <p class="sub">Dime cómo estás y yo me encargo del resto.</p>
 <div class="stage"><div class="moon off" id="moon"><div><div class="time" id="time">Hola</div><div class="lab" id="lab">Elige abajo</div></div></div></div>
 
@@ -364,7 +364,7 @@ setInterval(tick,1000);for(const a of[auA,auB,auC])a.addEventListener('timeupdat
 for(const a of[auA,auB])a.addEventListener('pause',()=>{if(playing&&!cambiando&&a.getAttribute('src')){stop()}});
 
 function setMS(){try{if(!('mediaSession'in navigator))return;
-  navigator.mediaSession.metadata=new MediaMetadata({title:plan?plan.n:nombre(),artist:'Duerme',artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
+  navigator.mediaSession.metadata=new MediaMetadata({title:plan?plan.n:nombre(),artist:'Nana',artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
   navigator.mediaSession.setActionHandler('play',()=>plan?iniciaPlan(plan):start());
   navigator.mediaSession.setActionHandler('pause',()=>stop());
   navigator.mediaSession.setActionHandler('stop',()=>stop());}catch(e){}}

@@ -1,0 +1,9 @@
+# Rama «nana»: sirve la app de dormir en la raíz de nana.crove.cc
+/                      /dormir/                      200
+/index.html            /dormir/index.html            200
+/sw.js                 /dormir/sw.js                 200
+/manifest.webmanifest  /dormir/manifest.webmanifest  200
+/icon-192.png          /dormir/icon-192.png          200
+/icon-512.png          /dormir/icon-512.png          200
+/icon-maskable.png     /dormir/icon-maskable.png     200
+/apple-touch-icon.png  /dormir/apple-touch-icon.png  200
