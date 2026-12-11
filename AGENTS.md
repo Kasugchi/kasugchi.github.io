@@ -17,11 +17,23 @@ Todo es HTML + JavaScript **sin compilar** (sin npm, sin bundler). Lo que se sub
 
 | Carpeta | Qué es |
 |---|---|
-| `index.html` | Portada con tarjetas de todas las apps (lista `APPS` al final del archivo). |
+| `index.html` | Portada con tarjetas de todas las apps. **Pide una clave**: la lista va cifrada (ver «Portada con clave»). |
 | `criptas/` | **Criptas de Velmor**: el juego principal (ver abajo). |
 | `cole/` | Juegos educativos de colegio. `cole/index.html` es el índice. `cole/vuelta/`: La vuelta al mundo en 80 días (8 años en `index.html`, infantil en `infantil.html`). `cole/turin/`: tres juegos sobre cuentos de Adela Turín (`arturo`, `catastrofe`, `juntos`), con `estilo.css` y `comun.js` compartidos. `vuelta/` solo redirige a `cole/vuelta/`. |
 | `villa-lectora/` | **Villa Lectora**: proyecto escolar independiente (colegio 3D, biblioteca de cuentos, paneles de profe y admin de demo). No depende de Criptas; solo enlaza a `cole/turin/`. |
 | `rutas/`, `biblioteca/`, `estanteria/` | Otras apps independientes. No tocar salvo que se pida. |
+
+## Portada con clave (`index.html`)
+
+La lista de apps de la portada va **cifrada** (`const CIFRADO` en `index.html`) y la página pide una clave para descifrarla y enseñarla. La clave **no está en el repo**: pídesela a Carlos.
+
+- Añadir, quitar o cambiar una app:
+  1. `pip install cryptography` (solo la primera vez).
+  2. `python3 herramientas/cifrar_indice.py sacar CLAVE` → escribe `herramientas/apps.json` (está en `.gitignore`: **no lo subas**).
+  3. Edita `herramientas/apps.json` (mismo formato de siempre: `name`, `url`, `icon`, `desc`, `chips`, `extra`).
+  4. `python3 herramientas/cifrar_indice.py meter CLAVE` → vuelve a cifrar la lista dentro de `index.html`.
+- Cambiar la clave: `python3 herramientas/cifrar_indice.py cambiar VIEJA NUEVA`.
+- Ojo: el repo es público. Esto esconde **la lista** de la portada; las apps siguen abriéndose si alguien conoce su enlace, y los archivos se ven en GitHub.
 
 ## Criptas de Velmor (`criptas/`)
 

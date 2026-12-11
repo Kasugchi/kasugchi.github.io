@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kasugchi · Apps</title>
-<meta name="description" content="Aplicaciones web de Kasugchi: rutas offline, estantería 3D y otros proyectos.">
+<meta name="description" content="Kasugchi.">
 <meta name="theme-color" content="#1F2A2E">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -55,6 +55,16 @@ h2 small{font-family:var(--f-mono);font-size:12px;font-weight:400;color:var(--mu
 .btn:hover{border-color:var(--muted)}
 .btn.primary:hover{filter:brightness(1.06)}
 .btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.lock{max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 20px;display:flex;flex-direction:column;gap:12px;
+  box-shadow:0 1px 0 var(--line),0 10px 24px -18px rgba(0,0,0,.35)}
+.lock label{font-weight:600}
+.lock .fila{display:flex;gap:8px}
+.lock input[type=password]{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.lock input[type=password]:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.lock button{font:inherit;cursor:pointer}
+.lock .recuerda{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;font-weight:400}
+.lock .error{margin:0;color:#c0392b;font-size:14px;min-height:1.2em}
+.salir{align-self:flex-start;font:inherit;font-size:13px;cursor:pointer;color:var(--muted);background:none;border:none;text-decoration:underline;padding:0}
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;color:var(--muted);font-size:14px;border-top:1px dashed var(--line);padding-top:18px}
 footer a{color:inherit}
 @media (prefers-reduced-motion:reduce){.app{transition:none}.app:hover{transform:none}}
@@ -68,9 +78,20 @@ footer a{color:inherit}
     <p class="lead">Aplicaciones hechas a mano para el día a día. Se abren en el navegador y se pueden instalar en el móvil como una app más.</p>
   </header>
 
-  <section aria-labelledby="t-apps">
+  <form class="lock" id="lock" autocomplete="on">
+    <label for="clave">🔒 Escribe la clave para ver las apps</label>
+    <div class="fila">
+      <input type="password" id="clave" autocomplete="current-password" required>
+      <button class="btn primary" type="submit">Entrar</button>
+    </div>
+    <label class="recuerda"><input type="checkbox" id="recordar" checked> Recordarla en este dispositivo</label>
+    <p class="error" id="error" role="alert"></p>
+  </form>
+
+  <section aria-labelledby="t-apps" id="lista" hidden>
     <h2 id="t-apps">Aplicaciones <small id="count"></small></h2>
     <div class="apps" id="apps"></div>
+    <button class="salir" id="salir" type="button">Bloquear de nuevo</button>
   </section>
 
   <footer>
@@ -80,60 +101,32 @@ footer a{color:inherit}
 </div>
 
 <script>
-// ¿App nueva? Añade un bloque aquí y aparecerá sola en la página.
-const APPS = [
-  {
-    name: 'Rutas Offline',
-    url: 'rutas/',
-    icon: 'rutas/icons/icon-192.png',
-    desc: 'Registro de paradas, repostajes y gastos de viaje con GPS, foto del ticket y mapa de la ruta.',
-    chips: ['Funciona sin conexión', 'Instalable', 'Excel y JSON'],
-    extra: [{ label: 'Guía rápida', url: 'rutas/instrucciones_rutas.html' }]
-  },
-  {
-    name: 'Estantería 3D',
-    url: 'estanteria/',
-    icon: 'estanteria/icon-192.png',
-    desc: 'Mapa en 3D de una estantería: dónde está cada caja, leído desde Google Sheets o Excel.',
-    chips: ['3D', 'Instalable', 'Google Sheets']
-  },
-  {
-    name: 'Biblioteca escolar',
-    url: 'biblioteca/',
-    icon: 'biblioteca/icon-192.png',
-    desc: 'Inventario visual de la biblioteca de un colegio: dónde está cada libro, físicos y digitales, y préstamos a profesores.',
-    chips: ['3D', 'Instalable', 'Préstamos', 'Excel']
-  },
-  {
-    name: 'Criptas de Velmor',
-    url: 'criptas/',
-    icon: 'criptas/icono.svg',
-    desc: 'Juego de mazmorras por turnos para 1 a 4 jugadores: crea una sala, comparte el código y bajad juntos.',
-    chips: ['Juego', 'Multijugador', 'Campaña de 5 misiones']
-  },
-  {
-    name: 'Cole',
-    url: 'cole/',
-    icon: 'cole/vuelta/icono.svg',
-    desc: 'Juegos educativos para primaria: La vuelta al mundo en 80 días y tres juegos sobre los cuentos de Adela Turín (igualdad y valores).',
-    chips: ['8-10 años', 'Colegio', 'Con voz'],
-    extra: [{ label: 'La vuelta al mundo', url: 'cole/vuelta/' }, { label: 'Cuentos de Adela Turín', url: 'cole/turin/' }]
-  },
-  {
-    name: 'Villa Lectora',
-    url: 'villa-lectora/',
-    icon: 'villa-lectora/icono.svg',
-    desc: 'Proyecto escolar: un colegio en 3D que recorres con tu avatar, con una biblioteca de cuentos, retos de lectura y paneles para el profesorado.',
-    chips: ['Colegio', '3D', 'Demo']
-  }];
+// La lista de apps va cifrada: sin la clave no se ve ni en el código de la página.
+// ¿App nueva? No se edita aquí: mira «Portada con clave» en AGENTS.md (herramientas/cifrar_indice.py).
+// Ojo: el repo es público, así que esto esconde la lista, no las apps (sus enlaces siguen funcionando).
+const CIFRADO = {"sal": "G05Iu8lYabiDDZQAW7TQPg==", "iv": "IcAg+rJYSxwPNefi", "vueltas": 310000, "datos": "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"};
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-document.getElementById('count').textContent = APPS.length + (APPS.length === 1 ? ' app' : ' apps');
-document.getElementById('apps').innerHTML = APPS.map(a => `
+const b64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+const $ = id => document.getElementById(id);
+const GUARDADA = 'kasugchi:clave';
+
+/** Descifra la lista con la clave (PBKDF2 + AES-GCM, como herramientas/cifrar_indice.py). */
+async function abrir(clave) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(clave), 'PBKDF2', false, ['deriveKey']);
+  const llave = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(CIFRADO.sal), iterations: CIFRADO.vueltas },
+    base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const datos = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(CIFRADO.iv) }, llave, b64(CIFRADO.datos));
+  return JSON.parse(new TextDecoder().decode(datos));
+}
+
+function pintar(APPS) {
+  $('count').textContent = APPS.length + (APPS.length === 1 ? ' app' : ' apps');
+  $('apps').innerHTML = APPS.map(a => `
   <article class="app">
     <div class="app-head">
       <img src="${esc(a.icon)}" alt="" width="56" height="56" loading="lazy">
-      <div><h3>${esc(a.name)}</h3><span class="url">/${esc(a.url)}</span></div>
+      <div><h3>${esc(a.name)}</h3><span class="url">${/^https?:/.test(a.url) ? esc(a.url.replace(/^https?:\/\//, '').replace(/\/$/, '')) : '/' + esc(a.url)}</span></div>
     </div>
     <p>${esc(a.desc)}</p>
     <ul class="chips">${(a.chips || []).map(c => `<li>${esc(c)}</li>`).join('')}</ul>
@@ -142,6 +135,43 @@ document.getElementById('apps').innerHTML = APPS.map(a => `
       ${(a.extra || []).map(x => `<a class="btn" href="${esc(x.url)}">${esc(x.label)}</a>`).join('')}
     </div>
   </article>`).join('');
+  $('lock').hidden = true;
+  $('lista').hidden = false;
+}
+
+async function entrar(clave, recordar) {
+  try {
+    pintar(await abrir(clave));
+    try { if (recordar) localStorage.setItem(GUARDADA, clave); } catch { /* sin almacenamiento */ }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+$('lock').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('error').textContent = '';
+  if (!await entrar($('clave').value, $('recordar').checked)) {
+    $('error').textContent = 'Esa no es la clave.';
+    $('clave').select();
+  }
+});
+$('salir').addEventListener('click', () => {
+  try { localStorage.removeItem(GUARDADA); } catch { /* nada */ }
+  $('apps').innerHTML = '';
+  $('lista').hidden = true;
+  $('lock').hidden = false;
+  $('clave').value = '';
+});
+
+// Si la recordaste en este dispositivo, entra solo
+(async () => {
+  let guardada = null;
+  try { guardada = localStorage.getItem(GUARDADA); } catch { /* nada */ }
+  if (guardada && !await entrar(guardada, true)) { try { localStorage.removeItem(GUARDADA); } catch { /* nada */ } }
+  if ($('lista').hidden) $('clave').focus();
+})();
 </script>
 </body>
 </html>
