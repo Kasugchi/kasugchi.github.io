@@ -205,7 +205,7 @@ details.ajustes summary{cursor:pointer;font-family:var(--f-display);font-size:14
         </div>
         <div class="grp">
           <label class="lbl" for="colorBy">Ver por</label>
-          <select id="colorBy"><option value="real">Color caja y tapa</option><option value="Categoria">Uso</option><option value="CajaAlt">Localización alternativa</option><option value="none">Sin color</option></select>
+          <select id="colorBy"><option value="real">Color caja y tapa</option><option value="Categoria">Uso</option><option value="Estado">Capacidad</option><option value="CajaAlt">Localización alternativa</option><option value="none">Sin color</option></select>
         </div>
       </div>
     </details>
@@ -241,7 +241,7 @@ details.ajustes summary{cursor:pointer;font-family:var(--f-display);font-size:14
       <h2 style="margin:0">Listado</h2>
     </div>
     <p class="altinfo" id="altInfo" hidden></p>
-    <div class="tablewrap"><table><thead><tr><th>Ubicación</th><th>Balda</th><th>Fila</th><th>Fondo</th><th>Altura</th><th>Etiqueta</th><th>Descripción</th><th>Color caja</th><th>Color tapa</th><th>Lugar</th><th>Uso</th><th>Localización alt.</th><th>Notas</th></tr></thead><tbody id="tbody"></tbody></table></div>
+    <div class="tablewrap"><table><thead><tr><th>Ubicación</th><th>Balda</th><th>Fila</th><th>Fondo</th><th>Altura</th><th>Etiqueta</th><th>Descripción</th><th>Color caja</th><th>Color tapa</th><th>Capacidad</th><th>Lugar</th><th>Uso</th><th>Localización alt.</th><th>Notas</th></tr></thead><tbody id="tbody"></tbody></table></div>
   </section>
 </div>
 
@@ -255,7 +255,7 @@ const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowe
 const CAT = ['#2F7DBF','#D98E04','#3A9D6E','#C2483D','#7A5DC7','#B5651D','#1F9AA8','#8A9A2B','#C04F8E','#5B7083'];
 const KNOWN = {fondo:'Fondo',nivel:'Nivel',balda:'Estante',estante:'Estante',altura:'Altura',fila:'Posicion',posicion:'Posicion',pos:'Posicion',
   etiqueta:'Referencia',referencia:'Referencia',ref:'Referencia',descripcion:'Descripcion',contenido:'Descripcion',categoria:'Categoria',
-  colorcaja:'ColorCaja',colortapa:'ColorTapa',estado:'Estado',notas:'Notas',observaciones:'Notas',lugar:'Lugar',
+  colorcaja:'ColorCaja',colortapa:'ColorTapa',estado:'Estado',capacidad:'Estado',notas:'Notas',observaciones:'Notas',lugar:'Lugar',
   cajaalternativa:'CajaAlt',cajajysk:'CajaAlt',localizacionalternativa:'CajaAlt',ubicacionalternativa:'CajaAlt',uso:'Categoria',usos:'Categoria'};
 const SHELF = 'Estantería';
 const ZSEP = '\u0001';
@@ -298,7 +298,7 @@ function ingest(raw, source){
     const k = norm(it.Lugar) + '|' + (filled(it.Referencia) ? 'e:' + norm(it.Referencia) : 'l:' + it.line);
     if (!map.has(k)) map.set(k, {line: it.line, Referencia: it.Referencia || '', items: [], extra: {}});
     const b = map.get(k); b.items.push(it); it.box = b;
-    for (const f of ['ColorCaja','ColorTapa','Lugar','Categoria']) if (!filled(b[f]) && filled(it[f])) b[f] = it[f];
+    for (const f of ['ColorCaja','ColorTapa','Lugar','Categoria','Estado']) if (!filled(b[f]) && filled(it[f])) b[f] = it[f];
     if (it.hasLoc) {
       if (!b.hasLoc) { b.hasLoc = true; b.Fondo = it.Fondo; b.Nivel = it.Nivel; b.Posicion = it.Posicion; }
       else if (key3(b) !== key3(it)) warn.push(`Línea ${it.line}: «${it.Descripcion || it.Referencia}» tiene otra ubicación que el resto de ${b.Referencia}.`);
@@ -345,6 +345,9 @@ function ingest(raw, source){
   const hasCat = items.some(i => filled(i.Categoria));
   $('#colorBy').querySelector('[value="Categoria"]').hidden = !hasCat;
   if (!hasCat && $('#colorBy').value === 'Categoria') $('#colorBy').value = 'real';
+  const hasCap = items.some(i => filled(i.Estado));
+  $('#colorBy').querySelector('[value="Estado"]').hidden = !hasCap;
+  if (!hasCap && $('#colorBy').value === 'Estado') $('#colorBy').value = 'real';
   const prevSel = selected ? selected.Referencia + '|' + selected.line : null;
   lastWarn = warn;
   applyZone();
@@ -400,7 +403,7 @@ const est = o => Math.floor((o.Nivel-1)/dims.P) + 1, alt = o => (o.Nivel-1) % di
 const loc = o => o.virtual ? zoneLabel(o.zone) : `${est(o)}-${o.Posicion}-${o.Fondo}-${alt(o)}`;
 const cap = w => w.charAt(0).toLocaleUpperCase('es') + w.slice(1).toLocaleLowerCase('es');
 const usosOf = i => String(i.Categoria ?? '').split(/\s+y\s+|,|\/|\+/i).map(x => x.trim()).filter(Boolean).map(cap);
-const itemText = i => norm([i.Referencia,i.Descripcion,i.Categoria,i.ColorCaja,i.ColorTapa,i.Lugar,i.CajaAlt,i.Notas,...Object.values(i.extra)].join(' '));
+const itemText = i => norm([i.Referencia,i.Descripcion,i.Categoria,i.ColorCaja,i.ColorTapa,(i.box || {}).Estado,i.Lugar,i.CajaAlt,i.Notas,...Object.values(i.extra)].join(' '));
 const itemMatch = i => (!query || itemText(i).includes(norm(query))) && (!altFilter || String(i.CajaAlt ?? '') === altFilter) && (!usoFilter || usosOf(i).some(u => norm(u) === norm(usoFilter)));
 const boxMatches = b => (!query && !altFilter && !usoFilter) || b.items.some(itemMatch);
 const hay = b => b.items.map(itemText).join(' ');
@@ -453,18 +456,19 @@ function loadDefault(){
   renderWarnings(['Abre el enlace que te pasó Carlos para ver la estantería. También puedes cargar un Excel en Ajustes › Abrir Excel…']);
 }
 function readFile(f){
-  const rd = new FileReader();
+  const rd = new FileReader(), esCSV = /\.csv$/i.test(f.name);
   rd.onload = async e => {
     try {
       await cargaXLSX();
-      const wb = XLSX.read(new Uint8Array(e.target.result), {type:'array'});
+      /* un CSV se lee como texto (UTF-8) para que no salgan mal las tildes */
+      const wb = esCSV ? XLSX.read(e.target.result, {type:'string', raw:true}) : XLSX.read(new Uint8Array(e.target.result), {type:'array'});
       const name = pickSheet(wb);
       const data = objectsFromRows(XLSX.utils.sheet_to_json(wb.Sheets[name], {header:1, defval:'', raw:true, blankrows:true}));
       if (!data.length) { renderWarnings([`No encuentro la cabecera en la hoja «${name}». Debe tener una fila con ETIQUETA y DESCRIPCIÓN.`]); return; }
       ingest(data, `${f.name} · hoja «${name}» · ${data.length} filas`); setView('persp');
     } catch(err) { renderWarnings([`No se pudo leer «${f.name}». Comprueba que es un Excel (.xls o .xlsx) o CSV.`]); }
   };
-  rd.readAsArrayBuffer(f);
+  if (esCSV) rd.readAsText(f, 'utf-8'); else rd.readAsArrayBuffer(f);
 }
 
 /* ---------- Google Sheets ---------- */
@@ -590,6 +594,18 @@ function scheduleSheet(){
 }
 
 /* ---------- colores ---------- */
+/* Capacidad de cada caja: verde = hay sitio, rojo = no cabe más */
+function capColor(v){
+  const n = norm(v);
+  if (!n) return '#B9B4AA';
+  if (n.startsWith('casillen')) return '#E07B2A';
+  if (n.startsWith('casivac')) return '#7DB86A';
+  if (n.startsWith('llen') || n.startsWith('complet') || n.startsWith('tope')) return css('--bad');
+  if (n.startsWith('vac')) return css('--ok');
+  if (n.includes('medi') || n.includes('mitad')) return css('--warn');
+  return namedColor(v);
+}
+const capLabel = v => filled(v) ? cap(String(v).trim()) : '—';
 function stateColor(s){
   const n = norm(s);
   if (n.startsWith('carg')) return css('--ok');
@@ -621,6 +637,11 @@ function namedColor(v){
 function colorMap(){
   const by = $('#colorBy').value;
   if (by === 'none') return {fn:()=> '#D9C3A0', legend:[]};
+  if (by === 'Estado') {
+    const ORDEN = ['llen','casillen','medi','casivac','vac'], rango = v => { const n = norm(v), i = ORDEN.findIndex(k => n.startsWith(k) || (k === 'medi' && n.includes(k))); return i < 0 ? 9 : i; };
+    const vals = [...new Set(rows.map(r => capLabel(r.Estado)))].sort((a,b) => rango(a) - rango(b));  /* de lleno a vacío */
+    return {fn: r => capColor(r.Estado), legend: vals.map(v => [v === '—' ? 'Sin indicar' : v, capColor(v === '—' ? '' : v)])};
+  }
   if (by === 'real') {
     const seen = new Map();
     rows.forEach(r => { for (const v of [r.ColorCaja, r.ColorTapa]) { const c = namedColor(v); if (c && !seen.has(norm(v))) seen.set(norm(v), [String(v).trim(), c]); } });
@@ -807,6 +828,7 @@ function shelfCode(b){
   const P = mainDims.P, e = Math.floor((b.Nivel-1)/P) + 1, a = (b.Nivel-1) % P + 1;
   return `${e}-${b.Posicion}-${b.Fondo}-${a}`;
 }
+const capPill = v => `<span class="pill" style="background:${capColor(v)}">${esc(capLabel(v))}</span>`;
 function renderDetail(){
   const el = $('#detail');
   if (!selected) { el.innerHTML = '<p class="empty-note">Toca una caja en el 3D o una fila del listado.</p>'; return; }
@@ -817,6 +839,7 @@ function renderDetail(){
   let html = `<div class="loc">${esc(code)}<small>${sub}</small></div><dl>`;
   html += `<dt>Etiqueta</dt><dd style="font-family:var(--f-mono)">${esc(r.Referencia || '—')}</dd>`;
   html += `<dt>Color caja</dt><dd>${swatch(r.ColorCaja)}</dd><dt>Color tapa</dt><dd>${swatch(r.ColorTapa)}</dd>`;
+  if (filled(r.Estado)) html += `<dt>Capacidad</dt><dd>${capPill(r.Estado)}</dd>`;
   if (filled(r.Lugar)) html += `<dt>Lugar</dt><dd>${esc(r.Lugar)}</dd>`;
   { const u = [...new Set(r.items.flatMap(usosOf))]; if (u.length) html += `<dt>Uso</dt><dd>${esc(u.join(", "))}</dd>`; }
   html += `</dl><h3 class="contents-h">Contenido <span>${r.items.length}</span></h3><ul class="contents">`;
@@ -873,8 +896,8 @@ function renderTable(){
       + cells.map(c => `<td class="m">${c}</td>`).join('')
       + `<td class="m">${d(i.Referencia)}</td><td class="wrap">${d(i.Descripcion)}</td>`
       + `<td>${filled(i.ColorCaja) ? swatch(i.ColorCaja) : ''}</td><td>${filled(i.ColorTapa) ? swatch(i.ColorTapa) : ''}</td>`
-      + `<td>${d(i.Lugar)}</td><td>${esc(usosOf(i).join(', '))}</td><td>${d(i.CajaAlt)}</td><td class="wrap">${d(i.Notas)}</td></tr>`;
-  }).join('') || `<tr><td colspan="13" class="empty-note">${query || altFilter || usoFilter ? 'No hay objetos que coincidan.' : 'No hay objetos en esta zona.'}</td></tr>`;
+      + `<td>${filled(b.Estado) ? capPill(b.Estado) : ''}</td><td>${d(i.Lugar)}</td><td>${esc(usosOf(i).join(', '))}</td><td>${d(i.CajaAlt)}</td><td class="wrap">${d(i.Notas)}</td></tr>`;
+  }).join('') || `<tr><td colspan="14" class="empty-note">${query || altFilter || usoFilter ? 'No hay objetos que coincidan.' : 'No hay objetos en esta zona.'}</td></tr>`;
 }
 function pickItem(line){
   const it = items.find(i => i.line === line); if (!it) return;
