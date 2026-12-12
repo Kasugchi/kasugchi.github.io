@@ -247,6 +247,7 @@ details.ajustes summary{cursor:pointer;font-family:var(--f-display);font-size:14
 
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
+<script src="config.js"></script>
 <script>
 const SAMPLE = [];
 const $ = s => document.querySelector(s);
@@ -472,7 +473,8 @@ function readFile(f){
 }
 
 /* ---------- Google Sheets ---------- */
-const CONFIG = { sheetUrl: '', sheetNames: ['OBJETOS nuevo', 'Cajas'], refreshMinutes: 2 };  /* puedes dejar fijo aquí el enlace */
+/* El enlace común para todos está en config.js; si está puesto, manda sobre el guardado en cada dispositivo */
+const CONFIG = { sheetUrl: (window.ESTANTERIA_EXCEL || '').trim(), sheetNames: ['OBJETOS nuevo', 'Cajas'], refreshMinutes: 2 };
 let sheetTimer = null;
 async function readSheet(){
   const link = $('#sheetUrl').value || CONFIG.sheetUrl;
@@ -488,7 +490,7 @@ async function readSheet(){
     if (primera) setView('persp');
     ultimaLectura = Date.now();
     st.textContent = 'Leída a las ' + hhmm(Date.now());
-    try { localStorage.setItem('estiba.cache', JSON.stringify({t: Date.now(), data})); } catch(e) {}
+    try { localStorage.setItem('estiba.cache', JSON.stringify({t: Date.now(), link, data})); } catch(e) {}
   };
   const gid = (link.match(/[?&#]gid=(\d+)/) || [])[1];
   if (!pub) {
@@ -963,7 +965,8 @@ if ($('#sheetUrl')) {
   const qs = new URLSearchParams(location.search).get('sheet');
   let saved = ''; try { saved = localStorage.getItem('estiba.sheetUrl') || ''; } catch(e) {}
   if (qs) { try { localStorage.setItem('estiba.sheetUrl', qs); } catch(e) {} history.replaceState(null, '', location.pathname + location.hash); }
-  $('#sheetUrl').value = qs || CONFIG.sheetUrl || saved;
+  $('#sheetUrl').value = CONFIG.sheetUrl || qs || saved;
+  if (CONFIG.sheetUrl && saved !== CONFIG.sheetUrl) { try { localStorage.setItem('estiba.sheetUrl', CONFIG.sheetUrl); } catch(e) {} }
   /* Acceso discreto para cambiar el enlace: mantener pulsado el título (o doble clic) */
   let pressT = null;
   const toggleSheet = () => { $('#sheetGrp').hidden = !$('#sheetGrp').hidden; if (!$('#sheetGrp').hidden) $('#sheetUrl').focus(); };
@@ -977,10 +980,13 @@ if ($('#sheetUrl')) {
   $('#refresh').onchange = scheduleSheet;
   $('#sheetUrl').addEventListener('keydown', e => { if (e.key === 'Enter') { readSheet(); scheduleSheet(); } });
   const c = cached();
-  if ($('#sheetUrl').value && c && Array.isArray(c.data)) {
+  /* los datos guardados solo valen si son de este mismo enlace (si cambias el Excel, no se enseñan los del viejo) */
+  const mismoEnlace = c && (c.link ? c.link === $('#sheetUrl').value : !CONFIG.sheetUrl);
+  if ($('#sheetUrl').value && c && Array.isArray(c.data) && mismoEnlace) {
     ingest(c.data, `Google Sheets · ${c.data.length} filas`); setView('persp');
     $('#sheetStatus').textContent = `Datos guardados de las ${hhmm(c.t)}. Actualizando…`;
-  } else loadDefault();  /* mientras llega el Excel de Drive, se ve el inventario de respaldo */
+  } else if (!$('#sheetUrl').value) loadDefault();  /* con enlace, se espera a leerlo */
+  else $('#srcBadge').textContent = 'Cargando…';  /* mientras llega el Excel de Drive, se ve el inventario de respaldo */
   if ($('#sheetUrl').value) { hasSheet = true; readSheet(); scheduleSheet(); }
   /* Botón visible para volver a leer la hoja (la casilla del enlace está oculta) */
   /* «Editar inventario» abre el mismo Excel de Drive (en el móvil lo recoge la app de Drive y deja abrirlo con Excel) */
